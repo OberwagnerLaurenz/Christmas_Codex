@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#100f14">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LGTb5zTQ9j0vHNVJE2/PWKU+Gf84wxk0j56b0aWLaRE='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-s3mVS+kffX0zc+qu4WiLunZlET8g/2IrAXgIbGAG70c='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Frohe Weihnachten ♡</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'%3E%3Cpath fill='%23ff98ae' d='M1 1h3v1h1V1h3v1h1v3H8v1H7v1H6v1H5v1H4V8H3V7H2V6H1V5H0V2h1Z'/%3E%3C/svg%3E">
 <style>
@@ -55,23 +55,39 @@ input::-moz-range-thumb{width:29px;height:29px;border:3px solid var(--cream);bor
 .dialog p{font-size:clamp(16px,4.6vw,19px)}
 .answers{width:92%;display:flex;gap:18px;margin-top:8px}
 .answers .btn{flex:1}
-#gift{gap:clamp(7px,1.8svh,18px)}
-#gift h2{--px:min(1.24vw,.64svh,5.5px);color:var(--cream)}
-#bouquet{width:min(95vw,53svh,500px);position:relative;isolation:isolate;outline-offset:0}
+#gift{
+ --sunset:max(1.3svh,env(safe-area-inset-top));
+ --moon:min(7.5svh,84px);
+ --above:calc(var(--sunset) + var(--moon) + 3px);
+ --below:max(1.5svh,env(safe-area-inset-bottom));
+ --spacing:clamp(5px,1.12svh,15px);
+ --titlepx:min(1.24vw,.59svh,5.5px);
+ --titlegap:calc(var(--width)*.042);
+ --caption:clamp(13px,min(4.6vw,2.4svh),19px);
+ --room:calc(100svh - var(--above) - var(--below) - 3 * var(--spacing) - 24 * var(--titlepx) - var(--titlegap) - 3.9 * var(--caption) - 46px);
+ gap:var(--spacing);padding-block:var(--above) var(--below)
+}
+#moon{position:absolute;top:var(--sunset);right:max(3.2vw,env(safe-area-inset-right));height:var(--moon);width:auto;pointer-events:none;filter:drop-shadow(0 0 5px #ffe6b85c) drop-shadow(0 0 13px #faadb947)}
+#gift h2{--px:var(--titlepx);color:var(--cream)}
+#bouquet{width:min(95vw,max(165px,calc(var(--room)*24/29)),500px);position:relative;isolation:isolate;outline-offset:0}
 #bouquet:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse closest-side at 50% 36%,#87355599,transparent);z-index:-1}
 #flowers{width:100%;filter:drop-shadow(0 0 10px #ffa1bc45)}
-#gift p{font-size:clamp(15px,4.4vw,19px);color:var(--pink);font-weight:bold}
+#gift p{font-size:var(--caption);line-height:1.3;color:var(--pink);font-weight:bold}
+#gift p span{white-space:nowrap}
+#gift p .heart+.heart{display:none;margin-left:.22em}
+#gift p.more .heart+.heart{display:inline-block}
 #replay{padding:10px 20px;min-height:44px;font-size:14px;color:#dac0bc}
 #replay:hover{text-decoration:underline}
 button#replay,button#start{border-top:1px solid #ffc9bc30}
 .flurry{position:fixed;pointer-events:none;z-index:7;color:var(--pink);animation:float 1.5s ease-out both}
 html{overscroll-behavior-y:none}
 #snow{position:fixed;top:0;left:0;pointer-events:none;z-index:4;width:100%;height:100vh;height:100lvh}
-@media (max-height:740px) and (orientation:portrait){#gift{padding-block:12px;gap:7px}#gift h2{--px:.55svh}#bouquet{width:min(92vw,50svh)}}
 @media (max-height:490px) and (orientation:landscape){
  #hello,#gift{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;justify-items:center;gap:14px}
  #scene,#bouquet{grid-row:1/4;grid-column:1;width:min(44vw,64svh)}
  #hello h1,#gift h2{align-self:end}
+ #gift{--moon:min(12svh,55px);--caption:clamp(12px,2.25vw,17px);--titlepx:min(.82vw,1.12svh);padding-block:var(--above) 8px;gap:8px}
+ #gift #bouquet{width:min(44vw,58svh)}
  #hello h1{--px:.47vw}
  #start{font-size:15px;align-self:start}
  #ask{gap:10px}
@@ -102,14 +118,15 @@ html{overscroll-behavior-y:none}
  <div class="dialog">
   <div class="ornament" aria-hidden="true"><i class="heart"></i></div>
   <h2 id="oh" aria-label="Oh wow, Schatzi!"><span class="letter">Oh wow,</span><span class="letter">Schatzi!</span></h2>
-  <p id="punch">Egal, ich hab dich<br>noch mehr lieb!</p>
+  <p id="punch">I hab di trotzdem<br>mehr lieb!</p>
   <div class="answers"><button class="btn">Ja</button><button class="btn">Ja</button></div>
  </div>
 </div>
 <section id="gift" class="screen" hidden>
+ <canvas id="moon" width="42" height="36" aria-hidden="true"></canvas>
  <h2 aria-label="Für dich, Schatzi!"><span class="letter">Für dich,</span><span class="letter">Schatzi!</span></h2>
  <button id="bouquet" aria-label="Blumenstrauß aus Lilien, Rosen und Pfingstrosen. Tippen für Herzen."><canvas id="flowers" width="240" height="290"></canvas></button>
- <p>Ich liebe dich. <i class="heart" aria-hidden="true"></i></p>
+ <p>Bis zum Mond und wieder zurück<br><br>und noch viel viel mehr. <span aria-hidden="true"><i class="heart"></i><i class="heart"></i><i class="heart"></i></span></p>
  <button id="replay">↻ Nochmal</button>
 </section>
 </main>
@@ -723,6 +740,38 @@ const $=id=>document.getElementById(id)
 document.querySelectorAll('.letter').forEach(lettering)
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const base=$('snow'),snow=base.getContext('2d'),scene=$('scene').getContext('2d'),blooms=$('flowers').getContext('2d')
+// Draw the lit crescent once on a pixel grid, with a rose-gold inner rim.
+const moon=$('moon').getContext('2d')
+const crescent=document.createElement('canvas')
+crescent.width=42;crescent.height=36
+const lunar=crescent.getContext('2d')
+for(let y=0;y<36;y++)for(let x=0;x<42;x++){
+ const outer=Math.hypot(x-20,y-17),cut=Math.hypot(x-13.6,y-14.4)
+ if(outer>13.45||cut<12.5)continue
+ const band=Math.hypot(x-15,y-14)
+ lunar.fillStyle=outer>12.75?'#fff9e7':cut<13.7?'#fff3dc':
+   band>12.6&&band<14.4&&outer<11.95?'#f0b7ad':
+   (x===29&&y===14)||(x===28&&y===20)||(x===26&&y===23)?'#ffcdba':'#ffe6c0'
+ lunar.fillRect(x,y,1,1)
+}
+function moonlight(t){
+ moon.clearRect(0,0,42,36)
+ const pulse=.5+.5*cos(t*1.28)
+ gleam(moon,23,17,18,'#ffb19b',.09+.13*pulse)
+ moon.globalAlpha=.87+.13*pulse
+ moon.drawImage(crescent,0,Math.round(sin(t*1.06)))
+ for(const [x,y,phase,tint] of [[11,10,0,'#ffb7c8'],[4,20,2,'#ffefcc'],[34,5,4,'#ffe7bb'],[37,25,1,'#ffb7c8'],[18,18,3,'#ffdda4']]){
+  const glow=.5+.5*cos(phase+t*1.85)
+  moon.globalAlpha=.28+.72*glow
+  moon.fillStyle=tint
+  moon.fillRect(x,y,1,1)
+  if(glow>.45){
+   moon.globalAlpha=(glow-.45)*1.6
+   moon.fillRect(x-1,y,3,1);moon.fillRect(x,y-1,1,3)
+  }
+ }
+ moon.globalAlpha=1
+}
 let screenId='hello',startTime=0,last=0,frame=0,flakes=[],banks=[],width,height
 const random=Math.random
 function resize(){
@@ -777,7 +826,7 @@ function paint(ms){
  if(ms-last<interval&&last){frame=requestAnimationFrame(paint);return}
  snowfall(t,still||!last?0:Math.min(.07,(ms-last)/1000))
  if(screenId==='hello')winter(scene,t)
- if(screenId==='gift')bouquet(blooms,0,t,age)
+ if(screenId==='gift'){moonlight(still?0:t);bouquet(blooms,0,t,age)}
  last=ms
  if(!still)frame=requestAnimationFrame(paint)
 }
@@ -805,9 +854,9 @@ $('love').oninput=readLove
 $('next').onclick=()=>show('popup',document.querySelector('.answers button'))
 document.querySelectorAll('.answers button').forEach(b=>b.onclick=()=>show('gift',$('bouquet')))
 document.addEventListener('keydown',e=>{if(screenId==='popup'&&e.key==='Escape')show('ask',$('next'))})
-$('replay').onclick=()=>{$('gift').querySelector('p').innerHTML='Ich liebe dich. <i class="heart" aria-hidden="true"></i>';$('love').value=5;readLove();show('hello',$('start'))}
+$('replay').onclick=()=>{$('gift').querySelector('p').classList.remove('more');$('love').value=5;readLove();show('hello',$('start'))}
 $('bouquet').onclick=e=>{
- if(motion.matches){$('gift').querySelector('p').textContent='Ich liebe dich. ♥ ♥ ♥';return}
+ if(motion.matches){$('gift').querySelector('p').classList.add('more');return}
  if(document.querySelectorAll('.flurry').length>24)return
  for(let i=0;i<8;i++){
    const h=document.createElement('i')
