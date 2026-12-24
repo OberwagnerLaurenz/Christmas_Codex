@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#100f14">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5FDWTgFuFVmtx36uSy9k/4um4I/z7eTZ9RXZKsc+Ozw='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xcVE6zsPbNzlTR4FICUW1zDt26hW9A7rQls6DIlQRX0='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Frohe Weihnachten ♡</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'%3E%3Cpath fill='%23ff98ae' d='M1 1h3v1h1V1h3v1h1v3H8v1H7v1H6v1H5v1H4V8H3V7H2V6H1V5H0V2h1Z'/%3E%3C/svg%3E">
 <style>
@@ -48,7 +48,8 @@ input::-moz-range-thumb{width:29px;height:29px;border:3px solid var(--cream);bor
 .btn:hover{background:#ffbed0}
 .btn:active{translate:0 3px}
 #next{min-width:175px}
-#popup{background:#100e15c9;position:fixed;inset:0;display:grid;place-items:center;overflow:auto;padding:26px 0;animation:reveal .28s ease-out both;z-index:2}
+#ask[inert]{visibility:hidden}
+#popup{background:#100e1573;position:fixed;inset:0;display:grid;place-items:center;overflow:auto;padding:26px 0;animation:reveal .28s ease-out both;z-index:2}
 .dialog{width:min(87vw,390px);padding:36px 22px 33px;background:#281e29;border:3px solid #ffc9bc;box-shadow:0 0 0 5px #281e29,0 0 0 6px #b47585,0 14px 65px #0f0b12;display:grid;gap:20px;justify-items:center}
 .dialog h2{--px:min(1vw,4.5px);color:var(--cream)}
 .dialog p{font-size:clamp(16px,4.6vw,19px)}
@@ -64,7 +65,8 @@ input::-moz-range-thumb{width:29px;height:29px;border:3px solid var(--cream);bor
 #replay:hover{text-decoration:underline}
 button#replay,button#start{border-top:1px solid #ffc9bc30}
 .flurry{position:fixed;pointer-events:none;z-index:7;color:var(--pink);animation:float 1.5s ease-out both}
-#snow{position:fixed;inset:0;pointer-events:none;z-index:4;width:100%;height:100%}
+html{overscroll-behavior-y:none}
+#snow{position:fixed;top:0;left:0;pointer-events:none;z-index:4;width:100%;height:100vh;height:100lvh}
 @media (max-height:740px) and (orientation:portrait){#gift{padding-block:12px;gap:7px}#gift h2{--px:.55svh}#bouquet{width:min(92vw,50svh)}}
 @media (max-height:490px) and (orientation:landscape){
  #hello,#gift{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;justify-items:center;gap:14px}
@@ -100,7 +102,7 @@ button#replay,button#start{border-top:1px solid #ffc9bc30}
  <div class="dialog">
   <div class="ornament" aria-hidden="true"><i class="heart"></i></div>
   <h2 id="oh" aria-label="Oh wow, Schatzi!"><span class="letter">Oh wow,</span><span class="letter">Schatzi!</span></h2>
-  <p id="punch">Egal, ich hab dich<br>noch mehr lieb!<br><br>Stimmst du mir zu?</p>
+  <p id="punch">Egal, ich hab dich<br>noch mehr lieb!</p>
   <div class="answers"><button class="btn">Ja</button><button class="btn">Ja</button></div>
  </div>
 </div>
@@ -135,37 +137,67 @@ function brush(c){
 const ivory=['#956074','#cd909d','#e9c2bc','#ffefd9','#fffcee','#fffef6'],
  blush=['#7b344f','#b85478','#e685a4','#ffb9ca','#ffe0df','#fff6e9'],
  rose=['#682440','#a3355b','#cc5a81','#f387a2','#ffc1c8','#ffeae2']
+const clamp=t=>Math.max(0,Math.min(1,t)),mix=(a,b,t)=>a+(b-a)*t
+function ease(t){t=clamp(t);return t*t*(3-2*t)}
+function gleam(c,x,y,r,color,strength){
+ if(strength<=0)return
+ c.save()
+ c.globalAlpha*=strength
+ c.globalCompositeOperation='lighter'
+ const g=c.createRadialGradient(x,y,0,x,y,r)
+ g.addColorStop(0,color);g.addColorStop(.4,color+'6b');g.addColorStop(1,color+'00')
+ c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r)
+ c.restore()
+}
 function blossom(c,kind,p,opening,seed){
  const {grad,path,dot,at}=brush(c),rand=rng(seed)
  if(kind==='L'){
   for(let i of [1,3,5,0,2,4]){
-   let a=i*TAU/6+.13*rand(),l=(.88+rand()*.23)*(.46+.54*opening)
-   at(0,0,a,(.36+opening*.64)*(i%2?.87:1),l,()=>{
+   // The front three tepals tip towards the viewer before curling down.
+   const a=i*TAU/6+.13*rand(),l=.88+rand()*.23
+   const spread=ease((opening-[.19,.10,.01,.06,.02,.13][i])/.8)
+   const lift=ease((opening-(i%2?.04:0))/.92)
+   const dx=sin(a)*l,dy=cos(a)*l,front=dy<0
+   const endX=mix(.086*sin(a),dx,spread)
+   const endY=mix(.73+.04*cos(i*4),dy,lift)
+   const tilt=mix(0,Math.atan2(dx*(front?-1:1),Math.abs(dy)),lift)
+   const w=mix(.64,i%2?.87:1,spread)
+   c.save()
+   c.transform(w*cos(tilt)*(front?-1:1),w*sin(tilt)*(front?-1:1),-endX,endY,0,0)
+   {
     let d='M0 3 C-4 -1 -14 -9 -10 -21 Q-9 -26 -4 -31 Q0 -35 1 -42 C4 -37 14 -33 12 -23 C12 -12 7 -6 0 3Z'
     path(d,grad(-8,-33,6,0,p[4],p[2],p[3],p[1]),p[0],1.7)
     path('M0 2 Q-6 -19 1 -42 C5 -34 11 -34 12 -23 Q7 -27 6 -19 Q4 -8 0 2',grad(0,-38,0,1,p[5],p[3],p[1],p[4]))
     path('M-10 -20 Q-9 -26 -4 -31 Q0 -35 1 -42 Q4 -36 9 -32 M-1 -4 Q-4 -18 0 -33',null,p[5],1.2)
     path('M-7 -26 Q-8 -17 -1 -6 M8 -28 Q8 -18 1 -7',null,p[2],.85)
     for(let j=0;j<20;j++){let y=rand()*17+5,x=(rand()-.5)*y*.73;dot(x,-y,.3+rand()*.45,p[j%4?1:4])}
-   })
+   }
+   c.restore()
   }
+  const filaments=ease((opening-.42)/.55)
+  if(!filaments)return
+  c.save();c.scale(filaments,filaments)
   dot(0,0,4,'#ffecad')
   for(let i=0;i<7;i++){
    let x=sin(i*2.35)*(7+rand()*5),y=-8-rand()*12
    path('M0 1 Q'+(x*.3)+' -9 '+x+' '+y,null,'#fffada',1.25)
    at(x,y,x/10,1,1,()=>{path('M0 1 L0 -2',null,'#934126',2.6);dot(-.5,-1.7,1,'#ffcb71')})
   }
+  c.restore()
   return
  }
  const fluffy=kind==='P'
  const petal=fluffy?'M-19 2 Q-21 -10 -14 -9 Q-13 -15 -7 -12 Q-4 -16 0 -12 Q6 -16 9 -10 Q18 -14 17 -6 Q22 -8 20 1 Q13 14 0 15 Q-16 13 -19 2Z':'M-22 5 Q-24 -6 -16 -8 C-12 -9 -4 -16 5 -12 C12 -10 23 -10 22 3 Q19 15 0 17 Q-13 16 -22 5Z'
  const lip=fluffy?'M-18 -4 Q-18 -10 -14 -9 Q-13 -15 -7 -12 Q-4 -16 0 -12 Q6 -16 9 -10 Q18 -14 17 -6 Q20 -7 20 -3':'M-21 -2 Q-20 -7 -16 -8 C-12 -9 -4 -16 5 -12 C12 -10 20 -10 21 -3'
- dot(0,0,26,p[0])
+ const wide=ease(opening)
+ dot(0,0,12+14*wide,p[0])
  for(let ring=0;ring<(fluffy?5:4);ring++){
-  let n=(fluffy?10:6)-ring,dist=(25-ring*(fluffy?5:6.8))*(.64+.36*opening)
+  let n=(fluffy?10:6)-ring,dist=(25-ring*(fluffy?5:6.8))*mix(.36,1,ease((opening-.08*ring)/.68))
   for(let i=0;i<n;i++){
    let a=(i/n+.075*ring+.028*rand())*TAU,dr=dist+(rand()-.5)*3
-   at(sin(a)*dr,-cos(a)*dr,a+rand()*.38-.2,(fluffy?.57:1)*(1-ring*.107),(.85+rand()*.35)*(1-ring*.129),()=>{
+   const u=ease((opening-.08*ring-.06*sin(a))/.65)
+   at(sin(a)*dr,-cos(a)*dr*(.62+.38*u),a+rand()*.38-.2+(1-u)*.55,
+     (fluffy?.57:1)*(1-ring*.107)*(.55+.45*u),(.85+rand()*.35)*(1-ring*.129)*(.5+.5*u),()=>{
     let hi=ring===0||rand()>.42?4:3
     path(petal,grad(-5,-13,4,12,p[hi],p[3],p[2],p[0]),p[0],1.5)
     path('M-18 -6 Q-9 -7 0 6 Q-10 -1 -15 -1Z M15 -7 Q14 -2 5 5 Q13 -4 7 -9Z',p[1]+'55')
@@ -181,16 +213,15 @@ function blossom(c,kind,p,opening,seed){
  }
  for(let i=0;i<(fluffy?5:3);i++){
    const a=(i-(fluffy?2:1))*(fluffy?.55:.88)
-   at(sin(a)*24,cos(a)*24,-a,(fluffy?.64:1),1,()=>{
+   const fold=ease((opening-.08*Math.cos(i*3))/.91)
+   at(sin(a)*(14+10*fold),cos(a)*mix(2,24,fold),-a*(.53+.47*fold),(fluffy?.64:1)*(.68+.32*fold),1.2-.2*fold,()=>{
     path(petal,grad(0,-13,-5,14,p[4],p[3],p[2],p[1],p[0]),p[1],1)
     path(lip,null,p[5],1.55)
     path('M-17 -5 Q-7 -4 -2 10 Q-8 2 -12 1Z',p[4]+'77')
    })
  }
 }
-const bouquets=[
- [['R',75,64,.72,-.3,1],['R',166,73,.66,.5,0],['L',122,48,.99,-.28,0],['P',55,107,.82,-.5,1],['P',152,111,1,.28,1],['L',95,100,.87,.15,1],['R',108,139,.65,-.2,0]],
-]
+
 const petals=new Map()
 function renderBloom(c,k,p,open,i){
  if(open<1||typeof document==='undefined'){blossom(c,k,p,open,291+i*114);return}
@@ -204,86 +235,354 @@ function renderBloom(c,k,p,open,i){
  }
  c.drawImage(petals.get(i),-48,-48,96,96)
 }
-function bouquet(c,v,time,age){
- const {path,dot,at,grad,star}=brush(c), rand=rng(141),fl=bouquets[v]
- const smooth=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3)
- const stem=smooth(age/1.5), paper=smooth((age-.65)/1.15)
- c.clearRect(0,0,240,290)
- at(120,214,sin(time*.8)*.023,1,1,()=>{
- c.translate(-120,-214)
- c.globalAlpha=.94
- const wrap=[['#543744','#a3757c','#dbb8af','#f9e3ce','#fff6dd'],['#522c45','#a24e68','#d5859a','#ffbdc7','#ffe3dc'],['#322939','#564154','#866679','#bc8b92','#ffe0b0']][v]
- const [a,b,d,e,h]=wrap
+// The overlapping outer petals stay folded around the bud until the inner ones fan out.
+function bud(c,kind,p,opening){
+ const {path,grad,at}=brush(c),lily=kind==='L'
+ const peel=ease(opening/.73)
+ if(peel>=1)return
+ c.save();c.globalAlpha*=(1-ease((opening-.18)/.55))
+ for(let side of [-1,1]){
+  at(0,lily?1:12,side*(.06+peel*(lily?1.57:1.04)),side*(lily?.78:1.16),lily?1:.92,()=>{
+    path('M0 3 C-10 -2 -17 -22 0 -35 Q8 -31 7 -21 Q7 -11 0 3',grad(-10,-19,7,-17,p[2],p[4],p[2],p[1]),p[4],1)
+    path('M0 1 Q-9 -21 0 -34 Q-4 -28 0 -20 Q-4 -10 0 1',grad(0,-29,0,3,p[5],p[3],p[4]))
+    path('M0 4 Q-7 0 -12 -15 Q-2 -9 0 3',grad(-8,-11,0,1,'#c5c996','#769471','#365547'),'#b0c38e',.7)
+   })
+ }
+ c.restore()
+}
+
+// The wrapping paper follows the leading edge of each shower of sparks.
+// Coordinates are in the same 240 x 290 grid as the flowers.
+const wingColors=[
+ ['#ffe798','#ffb74c','#fffacf','#fff7d4','#dca773','#ffffff'],
+ ['#a7dfff','#578beb','#effdff','#e1e9ff','#a88bdd','#ffffff'],
+ ['#ffb2cd','#e55585','#ffedf4','#ffdf99','#e28b6a','#fffae8']
+]
+function rim(v,t,x){
+ const u=clamp((t-.53)/2.07)
+ if(v===1)return 277-250*u+sin((x-120)*.064+t*4)*6
+ if(v===2)return 28+263*clamp((t-.83)/1.77)-Math.abs(x-120)*.55
+ return 18+249*u+sin((x-120)*.087+t*3)*4+Math.abs(x-120)*.29
+}
+function giftWrap(c,v,t,back){
+ if(t<=.53)return
+ const {path,dot,at,grad}=brush(c)
+ const a='#543744',b='#a3757c',d='#dbb8af',e='#f9e3ce',h='#fff6dd'
  function fold(points,...colors){path(points,grad(55,125,155,205,...colors),h,1)}
- if(paper)at(120,208,0,paper,paper,()=>{
- c.translate(-120,-208)
- fold('M114 217 L38 120 L40 68 L84 81 L110 54 L141 82 L199 66 L191 132 L132 215Z',d,b,a,d)
- fold('M114 218 L21 117 L55 105 L88 126 L130 206Z',e,b,a)
- fold('M121 214 L172 112 L217 104 L198 147Z',a,b,d,e)
+ const sheet=()=>{
+  if(back){
+   fold('M114 217 L38 120 L40 68 L84 81 L110 54 L141 82 L199 66 L191 132 L132 215Z',d,b,a,d)
+   fold('M114 218 L21 117 L55 105 L88 126 L130 206Z',e,b,a)
+   fold('M121 214 L172 112 L217 104 L198 147Z',a,b,d,e)
+   return
+  }
+  fold('M107 203 L84 249 L105 245 L138 258 L150 240 L132 207Z',a,b,d,b,e)
+  path('M111 210 L98 243 L115 238 L122 212 M129 209 L141 251 L120 241',b)
+  fold('M116 215 L65 181 L37 141 L76 156 L86 148 L141 191 L133 214Z',d,e,b,d)
+  fold('M108 211 L102 180 L166 155 L197 128 L180 173 L130 216Z',b,d,e,b)
+  fold('M112 217 L77 181 L60 158 L120 184 L134 210Z',e,d,b,e)
+  path('M112 205 L166 165 L141 195 L130 213Z',b+'88')
+  path('M78 168 L117 190 L125 205 M120 198 L170 162',null,h,.9)
+ }
+ if(t<2.61){
+  // Let the advancing edge glimmer in staggered two-pixel strands.
+  const rand=rng(84)
+  c.save()
+  c.beginPath()
+  const end=v===1?290:0
+  c.moveTo(0,end)
+  for(let x=0;x<240;x+=2){
+    let y=Math.floor(rim(v,t,x)+rand()*5-2)
+    c.lineTo(x,y);c.lineTo(x+2,y)
+  }
+  c.lineTo(240,end);c.closePath();c.clip()
+  sheet();c.restore()
+ }else sheet()
+ if(back||t<2.37)return
+ const twist=ease((t-2.37)/.48),loops=ease((t-2.48)/.75)
+ const silk=grad(85,188,135,237,'#a13456','#ff9fb2','#a73c60','#ffb8bf','#7b254c')
+ for(let j of [-1,1])at(120,210,0,j,1,()=>{
+  const length=ease((t-2.98-j*.065)/.86)
+  if(length){
+   c.save()
+   c.rotate(.18*sin(6.28*length)*(1-length))
+   c.beginPath();c.arc(0,0,81*length,0,TAU);c.clip()
+   path('M2 0 Q29 18 42 17 Q51 18 48 32 Q45 44 60 43 L50 49 L55 56 C29 49 48 30 33 29 Q13 26 2 6Z',silk,'#fbaab8',1)
+   path('M16 14 Q25 18 39 22',null,'#ffc7c3',1.4)
+   c.restore()
+  }
+  if(loops){
+   // Each loop expands outward from the knot, then settles under its own weight.
+   const span=1.09*loops-.09*ease((t-3.13)/.37)
+   at(0,0,-.35*(1-loops),span,Math.sqrt(loops),()=>{
+    path('M1 -3 C19 -24 43 -28 40 -9 Q39 11 4 4Z',silk,'#ffd3c9',1.2)
+    path('M6 0 Q30 -15 34 -9 Q35 1 6 0','#812946','#f38da2',1)
+    path('M7 3 Q26 12 39 -5 M12 -10 Q29 -23 36 -17',null,'#ffc7c3',1.4)
+   })
+  }
  })
- function leaf(x,y,X,Y,w){
-  let l=Math.hypot(X-x,Y-y), rot=Math.atan2(X-x,y-Y)
-  at(x,y,rot,w/9,l/46,()=>{
-   path('M0 0 Q-17 -18 0 -46 Q16 -22 0 0',grad(0,-46,6,0,'#bfd0a1','#628b76','#244641'),'#94aa80',.65)
-   path('M0 0 Q7 -25 0 -46 Q16 -22 0 0','#203b3d88')
-   path('M0 -1 Q4 -19 0 -41',null,'#f2dfab99',.95)
-  })
+ at(120,210,0,twist,twist,()=>{
+  path('M-9 0 L-5 -7 L6 -7 L10 -1 L6 8 L-6 6Z',grad(-7,-6,9,7,'#ffd1c2','#f47594','#9d3a5a'),'#ffb9b8',1)
+  dot(-1,-2,2,'#ffded1')
+ })
+}
+// Smoothly join the waypoints so the wings can bank as the butterflies turn.
+function route(points,u){
+ const n=points.length-1,f=clamp(u)*n,i=Math.min(n-1,Math.floor(f)),k=f-i
+ const l=points[Math.max(0,i-1)],a=points[i],b=points[i+1],r=points[Math.min(n,i+2)]
+ return a.map((v,j)=>v+.5*k*((b[j]-l[j])+k*(2*l[j]-5*v+4*b[j]-r[j]+k*(3*(v-b[j])+r[j]-l[j]))))
+}
+const flights=[
+ [[135,189],[97,146],[85,83],[103,75],[101,126],[71,150],[58,185],[23,189],[40,156],[77,179],[75,224],[99,250],[137,199]],
+ [[126,249],[61,247],[-26,215],[-74,188],[-1,152],[98,138],[82,86],[23,162],[-54,178],[-83,217],[-45,242],[-95,189],[-128,131]],
+ [[13,121],[0,173],[39,143],[78,143],[97,169],[81,212],[36,247],[0,276],[-38,235],[-56,193],[-73,224],[-103,184],[-130,118]]
+]
+function flight(v,i,t){
+ const s=i===0?-1:1,lag=v===2?0:i*.105
+ let [x,y]=route(flights[v],(t-lag)/4.59)
+ x=120+s*x+sin(t*5+i)*2
+ y+=sin(t*6.2+1.6*i)*3.2+i*(v===2?0:4)
+ return [x,y]
+}
+function butterfly(c,v,i,t){
+ const {path,at,dot,grad}=brush(c)
+ const [x,y]=flight(v,i,t),[x2,y2]=flight(v,i,t+.04)
+ const [base,dark,tip]=wingColors[v].slice(i*3)
+ const bank=.62*Math.tanh((x2-x)/3)+sin(t*4+i)*.15
+ const beat=sin(t*18.6+sin(t*4+i)+i*2.35)
+ const size=(.94+.08*cos(t*3+i))*(v===2?1.03:1)
+ gleam(c,x,y,22,base,.38)
+ at(x,y,bank,size,size,()=>{
+  for(let j of [-1,1]){
+   const open=.3+.7*(beat+1)*.5
+   at(0,0,j*beat*.13,j*open*(1-bank*j*.28),.92+.08*beat,()=>{
+    path('M0 1 Q7 -3 10 2 Q11 7 6 9 Q2 9 0 1',grad(0,0,7,9,dark,base,tip),tip,.85)
+    path('M0 1 C1 -6 9 -12 14 -11 C15 -5 12 2 7 3 Q3 3 0 1',grad(2,1,10,-10,dark,base,tip),tip,1)
+    path('M1 1 Q6 -2 12 -9 M1 1 Q6 2 12 -4 M1 1 L6 7',null,dark+'aa',.8)
+    dot(10,-7,1.3,tip);dot(11,-3.5,.9,tip);dot(7,5,1.2,tip)
+   })
+   path('M0 -3 Q'+(j*.55)+' -6 '+(j*3)+' -7',null,'#fff2c3',.75)
+  }
+  path('M0 -3 L0 5',null,'#794455',1.9)
+  path('M0 -3 L0 3',null,tip,1.05);dot(0,-3,1.2,tip)
+ })
+}
+function aim(v,i,t){
+ const s=i===0?-1:1
+ if(t<2.58){
+  const u=clamp((t-(v===2?.85:.58))/(v===2?1.65:1.9))
+  const span=v===1?25+65*u:90-66*u
+  const x=120+s*span
+  const pull=ease((t-2.21)/.37)
+  return [mix(x,120,pull),mix(Math.min(255,Math.max(78,rim(v,t,x))),210,pull)]
  }
- if(stem)at(120,216,0,stem,stem,()=>{
- c.translate(-120,-216)
- for(let [x,y,w] of [[43,37,8],[66,26,8],[33,76,11],[18,87,7],[20,132,7],[67,164,9],[200,36,9],[184,25,7],[216,75,10],[201,114,10],[225,124,7],[187,154,9],[102,20,7],[155,30,7],[91,150,9],[134,163,10]]){
-   leaf(x*.47+61,130+rand()*43,x+sin(time+x)*2,y,w)
+ if(t<3.12){
+   const u=ease((t-2.58)/.54)
+   return [120+s*u*40,210-16*sin(u*2.44)]
  }
- for(let [k,x,y] of fl)path('M120 226 Q110 157 '+x+' '+y,null,'#809774',3)
- function spray(x,y,s){
-  at(x,y,s*.34+sin(time+x)*.04,s,1,()=>{
-   path('M0 0 Q10 -35 0 -68',null,'#c7ae83',.9)
+ const u=ease((t-3.12)/.77)
+ return [120+s*(40+u*15),200+61*u]
+}
+function wingDance(c,v,t){
+ const {dot,star,path}=brush(c)
+ const alpha=ease(t/.4)*(1-ease((t-4.14)/.55))
+ if(!alpha)return
+ c.save();c.globalAlpha*=alpha
+ for(let i=0;i<2;i++){
+  const rand=rng(1782+i),[base,dark,tip]=wingColors[v].slice(i*3)
+  const [x,y]=flight(v,i,t),[X,Y]=aim(v,i,t)
+  // Afterglow along the actual flight path. Both halves linger for the heart.
+  if(v===2&&t>.383&&t<3.96){
+    const u=clamp((t-.383)/2.295)
+    c.save()
+    c.globalAlpha*=ease((t-.383)/.34)*(1-ease((t-3.1)/.86))
+    c.beginPath()
+    for(let n=0;n<122;n++){
+      const [x,y]=flight(2,i,.383+2.295*Math.min(u,n/121))
+      c.lineTo(x,y)
+      if(n/121>=u)break
+    }
+    for(const [color,w] of [['#88334a8c',3.3],[base,1.8],[tip,.6]]){
+      c.strokeStyle=color;c.lineWidth=w;c.stroke()
+    }
+    for(let n=1;n<22;n++){
+      if(n/22>=u)break
+      const [x,y]=flight(2,i,.383+2.295*n/22)
+      const z=sin(t*5+n*49)
+      if(z>.01)star(x,y,2.4*z,tip)
+    }
+    c.restore()
+  }
+  for(let n=0;n<70;n++){
+   const j=n/70,dt=j*.69
+   if(t<dt)break
+   const age=t-dt
+   const [px,py]=flight(v,i,age)
+   c.save();c.globalAlpha*=(1-j)**.75
+   dot(px,py,.88,base)
+   const z=sin(t*8+n*16)
+   if(n%7===0&&z>0)star(px+sin(n)*4,py+cos(n)*5,1.8*z,tip)
+   c.restore()
+  }
+  if(t>.3&&t<4.4){
+   c.save()
+   c.globalAlpha*=ease((t-.3)/.37)*(1-ease((t-3.78)/.58))
+   gleam(c,X,Y,20,base,.49)
+   // Each star departs from a past wing position and lands on the current fold.
+   for(let j=0;j<68;j++){
+    const u=(rand()+t*(1.9+rand()*.45))%1
+    const [sx,sy]=flight(v,i,t-u*.43)
+    let [ex,ey]=aim(v,i,t+(1-u)*.22)
+    const arch=sin(u*Math.PI)
+    const w=4+u*9+arch*4
+    const px=mix(sx,ex,u)+(rand()-.5)*w*2
+    const py=mix(sy,ey,u)+(rand()-.5)*w*1.6-arch*9
+    const color=j%3===0?tip:base
+    c.save();c.globalAlpha*=Math.max(0,sin(u*3.14159))**.45
+    if(j%9===1)star(px,py,1+rand()*1.35,color)
+    else dot(px,py,.48+rand()*.59,color)
+    c.restore()
+   }
+   for(let j=0;j<19;j++){
+    const u=(rand()+t*1.29)%1
+    let [x1,y1]=aim(v,i,t-u*.46)
+    const spread=u*23+4
+    x1+=(rand()-.5)*spread*2;y1+=u*(rand()*30-10)
+    c.save();c.globalAlpha*=1-u
+    if(j%4===0)star(x1,y1,1+rand()*1.85,tip)
+    else dot(x1,y1,.92,base)
+    c.restore()
+   }
+   c.restore()
+  }
+ }
+ if(t>2.32&&t<3.21){
+   let u=sin((t-2.32)*Math.PI/.89)
+   gleam(c,120,210,26,'#ffcf80',.56*u)
+   star(120,210,u*6,'#fff4cf')
+ }
+ for(let i=0;i<2;i++)butterfly(c,v,i,t)
+ c.restore()
+}
+
+// Final arrangement and independent timing of the seven flowers.
+// Kind, x, y, size, angle, palette, stem start, bud arrival, opening, duration.
+const stems=[
+ ['R',75,64,.72,-.3,1,.22,1.42,2.01,1.28],
+ ['R',166,73,.66,.5,0,.24,1.53,2.23,1.14],
+ ['L',122,48,.99,-.28,0,0,1.18,1.86,1.08],
+ ['P',55,107,.82,-.5,1,.28,1.26,1.85,1.25],
+ ['P',152,111,1,.28,1,.15,1.13,1.64,1.39],
+ ['L',95,100,.87,.15,1,.03,.87,1.24,1.28],
+ ['R',108,139,.65,-.2,0,.47,1.56,2.53,1.26]
+]
+function gardens(c,t,age){
+ const {path,grad,at,dot}=brush(c)
+ const green=grad(60,40,130,263,'#abc597','#698770','#394f48','#849e70')
+ function sprout(x,y,X,Y,w,u,bend){
+   if(u<=0)return
+   const l=Math.hypot(X-x,Y-y),rot=Math.atan2(X-x,y-Y)
+   at(x,y,rot-bend*(1-u),w/9*(.1+.9*u),u*l/46,()=>{
+    path('M0 0 Q-17 -18 0 -46 Q16 -22 0 0',grad(0,-46,6,0,'#bfd0a1','#628b76','#244641'),'#94aa80',.65)
+    path('M0 0 Q7 -25 0 -46 Q16 -22 0 0','#203b3d88')
+    path('M0 -1 Q4 -19 0 -41',null,'#f2dfab99',.95)
+   })
+ }
+ const leaves=[[43,37,8],[66,26,8],[33,76,11],[18,87,7],[20,132,7],[67,164,9],[200,36,9],[184,25,7],[216,75,10],[201,114,10],[225,124,7],[187,154,9],[102,20,7],[155,30,7],[91,150,9],[134,163,10]]
+ const r=rng(141)
+ for(let [x,y,w] of leaves){
+  const u=ease((age-.52-r()*.62)/1.33),X=x*.47+61,Y=130+r()*43
+  if(!u)continue
+  const p=ease(u*2.35)
+  const l=mix(120,X,p),h=mix(210,Y,p)
+  path('M120 210 Q'+mix(120,l,.35)+' '+mix(210,h,.66)+' '+l+' '+h,null,green,1.65)
+  sprout(X,Y,x+sin(t+x)*2,y,w,ease((u-.425)/.575),(x-120)*.004)
+ }
+ // Split each cubic at the growing tip. The stalk ends exactly where the bud begins.
+ const heads=[]
+ stems.forEach(([kind,x,y,s,a,p,start,arrive,bloom,duration],i)=>{
+  const progress=clamp((age-start)/(arrive-start)),u=progress*(1.38-.38*progress)
+  if(!u)return
+  const wave=sin(t*1.12+i*2.3)
+  const sx=120+[15,-17,0,26,-25,7,-9][i],sy=266+sin(i*4)*6
+  const ex=x+wave*1.6,ey=y+cos(t+i)*1.5
+  const ax=120+(sx-120)*.29,ay=205,bx=120+(ex-120)*.49+sin(i*6.9)*6,by=ey+45
+  const qx=mix(sx,ax,u),qy=mix(sy,ay,u)
+  const mx=mix(ax,bx,u),my=mix(ay,by,u)
+  const rx=mix(qx,mx,u),ry=mix(qy,my,u)
+  const X=mix(rx,mix(mx,mix(bx,ex,u),u),u),Y=mix(ry,mix(my,mix(by,ey,u),u),u)
+  const line='M'+sx+' '+sy+' C'+qx+' '+qy+' '+rx+' '+ry+' '+X+' '+Y
+  path(line,null,i%2?'#567764':'#869870',3.3)
+  path(line,null,'#dfecb499',1.05)
+  const budSize=ease((age-arrive+.08)/.61)
+  gleam(c,X,Y,9,'#ffdea4',.38*(1-budSize))
+  if(budSize>0)heads.push({kind,s,i,p,X,Y,wave,a,budSize,open:clamp((age-bloom)/duration)})
+ })
+ function spray(x,y,s,delay){
+  const u=clamp((age-delay)/1.25)
+  if(!u)return
+  const rand=rng(843+x),z=ease(u*2)
+  const X=mix(120,x,z),Y=mix(210,y,z)
+  path('M120 210 Q'+mix(120,X,.7)+' '+mix(210,Y,.38)+' '+X+' '+Y,null,'#a89867',1)
+  if(u<.5)return
+  at(x,y,s*.34+sin(t+x)*.04,s,1,()=>{
+   const q=ease((u-.5)*2)
+   path('M0 0 Q'+10*q+' '+(-35*q)+' '+(20*q*(1-q))+' '+(-68*q),null,'#c7ae83',.9)
    for(let i=0;i<10;i++){
     let j=i%2?1:-1,z=-i*5-7,X=j*(12+rand()*9),Y=z-13-rand()*6
-    path('M4 '+z+' Q'+(X*.6)+' '+(z-6)+' '+X+' '+Y,null,'#af9374',.8)
-    for(let m=0;m<4;m++){
-      let u=X+rand()*8-4,w=Y+rand()*7-4
+    const f=ease((age-delay-.68-i*.053)/.47)
+    at(4,z,0,f,f,()=>{
+     path('M0 0 Q'+(X*.6-4)+' -6 '+(X-4)+' '+(Y-z),null,'#af9374',.8)
+     for(let m=0;m<4;m++){
+      let u=X+rand()*8-8,w=Y-z+rand()*7-4
       dot(u,w,1.6,'#b67d7c');dot(u-.45,w-.5,1.2,m%2?'#fff5dc':'#ffd7da')
-    }
+     }
+    })
    }
   })
  }
- spray(62,92,-.88);spray(171,93,.83);spray(52,151,-.91);spray(183,153,.89)
- })
- fl.forEach(([k,x,y,s,r,p],i)=>{
-  let open=smooth((age-.58-i*.195)/1.45)
-  if(!open)return
-  let wave=sin(time*1.12+i*2.3)
-  at(x+wave*1.6, y+(1-open)*31+cos(time+i)*1.5,r+wave*.042,s*(.29+open*.71),s*(k==='L'?.92:.85)*(.4+open*.6),()=>{
-    c.globalAlpha=.90+wave*.035
-    renderBloom(c,k,[ivory,blush,rose][p],open,i)
-  })
- })
- if(paper)at(120,211,0,paper,paper,()=>{
- c.translate(-120,-211)
- for(let i=0;i<7;i++)path('M'+(110+i*3)+' 208 L'+(92+i*9)+' '+(264+rand()*11),null,i%2?'#adb181':'#5f826a',3)
- fold('M107 203 L84 249 L105 245 L138 258 L150 240 L132 207Z',a,b,d,b,e)
- path('M111 210 L98 243 L115 238 L122 212 M129 209 L141 251 L120 241',b)
- fold('M116 215 L65 181 L37 141 L76 156 L86 148 L141 191 L133 214Z',d,e,b,d)
- fold('M108 211 L102 180 L166 155 L197 128 L180 173 L130 216Z',b,d,e,b)
- fold('M112 217 L77 181 L60 158 L120 184 L134 210Z',e,d,b,e)
- path('M112 205 L166 165 L141 195 L130 213Z',b+'88')
- path('M78 168 L117 190 L125 205 M120 198 L170 162',null,h,.9)
- const silk=grad(85,188,135,237,'#a13456','#ff9fb2','#a73c60','#ffb8bf','#7b254c')
- for(let j of [-1,1])at(120,210,0,j,1,()=>{
-  path('M2 0 Q29 18 42 17 Q51 18 48 32 Q45 44 60 43 L50 49 L55 56 C29 49 48 30 33 29 Q13 26 2 6Z',silk,'#fbaab8',1)
-  path('M1 -3 C19 -24 43 -28 40 -9 Q39 11 4 4Z',silk,'#ffd3c9',1.2)
-  path('M6 0 Q30 -15 34 -9 Q35 1 6 0','#812946','#f38da2',1)
-  path('M7 3 Q26 12 39 -5 M12 -10 Q29 -23 36 -17 M16 14 Q25 18 39 22',null,'#ffc7c3',1.4)
- })
- path('M111 210 L115 203 L126 203 L130 209 L126 218 L114 216Z',silk,'#ffb9b8',1)
- dot(119,208,2,'#ffded1')
- })
- if(age>1)for(let i=0;i<44;i++){
-  let x=rand()*218+11,y=rand()*192+8,z=Math.max(0,sin(time*2.2+i*11))
-  c.globalAlpha=z*.93*smooth(age-1)
-  if(i%3)dot(x,y,.8,'#ffdfc5');else star(x,y,2.7*z,'#fff1c8')
+ spray(62,92,-.88,1.04);spray(171,93,.83,1.28);spray(52,151,-.91,1.37);spray(183,153,.89,1.2)
+ // A slender unopened lily stays beside the ivory one.
+ const side=ease((age-.65)/1.33),sX=190+sin(t)*1.5
+ if(side){
+  const q=120+side*(sX-120)*.34
+  const X=mix(q,mix(120+(sX-120)*.34,sX,side),side)
+  const Y=mix(mix(211,111,side),mix(111,83,side),side)
+  path('M120 211 Q'+q+' '+mix(211,111,side)+' '+X+' '+Y,null,'#9dac79',2)
+  const size=ease((age-1.68)/.7)
+  if(size)at(X,Y,.42+.03*sin(t),size*.75,size*.94,()=>bud(c,'L',blush,0))
  }
+ for(const {kind,s,i,p,X,Y,wave,a,budSize,open} of heads){
+   const palette=[ivory,blush,rose][p],lily=kind==='L'
+   const rise=ease(open/.83),tilt=(X-120)*.007+(i===5?-.23:0)
+   const size=s*budSize*(.74+.26*ease(open/.75))
+   const shine=sin(open*Math.PI)**2
+   gleam(c,X,Y-11*(1-rise),s*48,'#ff88ac',.26*budSize+.45*shine)
+   at(X,Y,mix(tilt,a,rise)+wave*.042,size,size*(lily?.92:.85),()=>{
+    c.globalAlpha=.92+wave*.035
+    c.translate(0,lily?0:-11*(1-rise))
+    renderBloom(c,kind,palette,open,i)
+    bud(c,kind,palette,open)
+    if(shine>.002)gleam(c,0,0,22,'#fff6b8',.36*shine)
+   })
+ }
+}
+function bouquet(c,v,time,age){
+ const {at,dot,star}=brush(c),rand=rng(561)
+ c.clearRect(0,0,240,290)
+ at(120,214,sin(time*.8)*.023,1,1,()=>{
+   c.translate(-120,-214)
+   c.globalAlpha=.94
+   const clock=age-2.45
+   giftWrap(c,v,clock,true)
+   gardens(c,time,age)
+   giftWrap(c,v,clock,false)
+   if(clock>0&&clock<4.95&&v>=0)wingDance(c,v,clock)
+   for(let i=0;i<45;i++){
+    const x=rand()*218+11,y=rand()*194+8,z=Math.max(0,sin(time*2.2+i*11))
+    c.globalAlpha=z*.93*ease(age-1-y/270)
+    if(i%3)dot(x,y,.8,'#ffdfc5');else star(x,y,2.7*z,'#fff1c8')
+   }
  })
 }
 
@@ -422,15 +721,24 @@ const base=$('snow'),snow=base.getContext('2d'),scene=$('scene').getContext('2d'
 let screenId='hello',startTime=0,last=0,frame=0,flakes=[],banks=[],width,height
 const random=Math.random
 function resize(){
- width=base.width=innerWidth;height=base.height=innerHeight
- flakes=Array.from({length:Math.min(190,Math.ceil(width*height/7100)+8)},()=>({
-  x:random()*width,y:random()*height,v:11+random()*19,r:random()<.12?3:random()<.6?2:1,phase:random()*TAU
- }))
- banks=[]
+ // The mobile toolbar may send many resize events during a single swipe.
+ const w=base.clientWidth,h=base.clientHeight
+ if(!w||!h||w===width&&h===height)return
+ const top=w===width&&h>height?height:0
+ width=base.width=w;height=base.height=h
+ const count=Math.min(190,Math.ceil(width*height/7100)+8)
+ // Keep existing particles in CSS pixels, including their individual velocities.
+ flakes=flakes.filter(f=>f.x<width&&f.y<height)
+ while(flakes.length<count)flakes.push({
+  x:random()*width,y:top+random()*(height-top),v:11+random()*19,r:random()<.12?3:random()<.6?2:1,phase:random()*TAU
+ })
+ // Resizing clears the canvas. Redraw it without advancing the simulation.
+ snowfall(performance.now()/1000,0)
 }
 function snowfall(t,dt){
  snow.clearRect(0,0,width,height)
- const ledges=Array.from(document.querySelectorAll(screenId==='popup'?'.answers button':screenId==='ask'?'#next':screenId==='hello'?'#start':'#replay'),el=>el.getBoundingClientRect())
+ const surfaces={hello:'#start',ask:'#next',popup:'.answers button'}[screenId]
+ const ledges=surfaces?Array.from(document.querySelectorAll(surfaces),el=>el.getBoundingClientRect()):[]
  if(!banks.length)banks=ledges.map(b=>Array.from({length:7},()=>({x:random()*(b.width-12)+5,life:2+random()*10})))
  snow.fillStyle='#fffbef'
  for(const f of flakes){
@@ -459,11 +767,12 @@ function snowfall(t,dt){
  })
 }
 function paint(ms){
- if(ms-last<40&&last){frame=requestAnimationFrame(paint);return}
- const still=motion.matches,t=ms/1000,age=still?6:t-startTime
- snowfall(t,still?0:Math.min(.07,(ms-last)/1000))
+ const still=motion.matches,t=ms/1000,age=still?12:t-startTime
+ const interval=screenId==='gift'&&age<8?15:40
+ if(ms-last<interval&&last){frame=requestAnimationFrame(paint);return}
+ snowfall(t,still||!last?0:Math.min(.07,(ms-last)/1000))
  if(screenId==='hello')winter(scene,t)
- if(screenId==='gift')bouquet(blooms,0,t,age)
+ if(screenId==='gift')bouquet(blooms,-1,t,age)
  last=ms
  if(!still)frame=requestAnimationFrame(paint)
 }
@@ -503,7 +812,7 @@ $('bouquet').onclick=e=>{
    document.body.append(h);setTimeout(()=>h.remove(),1950)
  }
 }
-window.addEventListener('resize',()=>{resize();refresh()})
+window.addEventListener('resize',resize)
 motion.addEventListener('change',refresh)
 resize();readLove();refresh()
 </script>
