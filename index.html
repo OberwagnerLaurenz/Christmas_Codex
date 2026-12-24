@@ -73,6 +73,7 @@ input::-moz-range-thumb{width:29px;height:29px;border:3px solid var(--cream);bor
 #bouquet:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse closest-side at 50% 36%,#87355599,transparent);z-index:-1}
 #flowers{width:100%;filter:drop-shadow(0 0 10px #ffa1bc45)}
 #gift p{font-size:var(--caption);line-height:1.3;color:var(--pink);font-weight:bold}
+#gift .moon-word{color:#ffe6c0}
 #gift p span{white-space:nowrap}
 #gift p .heart+.heart{display:none;margin-left:.22em}
 #gift p.more .heart+.heart{display:inline-block}
@@ -126,7 +127,7 @@ html{overscroll-behavior-y:none}
  <canvas id="moon" width="42" height="36" aria-hidden="true"></canvas>
  <h2 aria-label="Für dich, Schatzi!"><span class="letter">Für dich,</span><span class="letter">Schatzi!</span></h2>
  <button id="bouquet" aria-label="Blumenstrauß aus Lilien, Rosen und Pfingstrosen. Tippen für Herzen."><canvas id="flowers" width="240" height="290"></canvas></button>
- <p>Bis zum Mond und wieder zurück<br><br>und noch viel viel mehr. <span aria-hidden="true"><i class="heart"></i><i class="heart"></i><i class="heart"></i></span></p>
+ <p>Bis zum <span class="moon-word">Mond</span> und wieder zurück<br><br>und noch viel viel mehr. <span aria-hidden="true"><i class="heart"></i><i class="heart"></i><i class="heart"></i></span></p>
  <button id="replay">↻ Nochmal</button>
 </section>
 </main>
