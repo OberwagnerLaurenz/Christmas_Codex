@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#100f14">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xcVE6zsPbNzlTR4FICUW1zDt26hW9A7rQls6DIlQRX0='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LGTb5zTQ9j0vHNVJE2/PWKU+Gf84wxk0j56b0aWLaRE='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Frohe Weihnachten ♡</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'%3E%3Cpath fill='%23ff98ae' d='M1 1h3v1h1V1h3v1h1v3H8v1H7v1H6v1H5v1H4V8H3V7H2V6H1V5H0V2h1Z'/%3E%3C/svg%3E">
 <style>
@@ -254,14 +254,10 @@ function bud(c,kind,p,opening){
 // The wrapping paper follows the leading edge of each shower of sparks.
 // Coordinates are in the same 240 x 290 grid as the flowers.
 const wingColors=[
- ['#ffe798','#ffb74c','#fffacf','#fff7d4','#dca773','#ffffff'],
- ['#a7dfff','#578beb','#effdff','#e1e9ff','#a88bdd','#ffffff'],
- ['#ffb2cd','#e55585','#ffedf4','#ffdf99','#e28b6a','#fffae8']
+ ['#ffe798','#ffb74c','#fffacf','#fff7d4','#dca773','#ffffff']
 ]
 function rim(v,t,x){
  const u=clamp((t-.53)/2.07)
- if(v===1)return 277-250*u+sin((x-120)*.064+t*4)*6
- if(v===2)return 28+263*clamp((t-.83)/1.77)-Math.abs(x-120)*.55
  return 18+249*u+sin((x-120)*.087+t*3)*4+Math.abs(x-120)*.29
 }
 function giftWrap(c,v,t,back){
@@ -289,7 +285,7 @@ function giftWrap(c,v,t,back){
   const rand=rng(84)
   c.save()
   c.beginPath()
-  const end=v===1?290:0
+  const end=0
   c.moveTo(0,end)
   for(let x=0;x<240;x+=2){
     let y=Math.floor(rim(v,t,x)+rand()*5-2)
@@ -332,16 +328,29 @@ function route(points,u){
  const l=points[Math.max(0,i-1)],a=points[i],b=points[i+1],r=points[Math.min(n,i+2)]
  return a.map((v,j)=>v+.5*k*((b[j]-l[j])+k*(2*l[j]-5*v+4*b[j]-r[j]+k*(3*(v-b[j])+r[j]-l[j]))))
 }
-const flights=[
- [[135,189],[97,146],[85,83],[103,75],[101,126],[71,150],[58,185],[23,189],[40,156],[77,179],[75,224],[99,250],[137,199]],
- [[126,249],[61,247],[-26,215],[-74,188],[-1,152],[98,138],[82,86],[23,162],[-54,178],[-83,217],[-45,242],[-95,189],[-128,131]],
- [[13,121],[0,173],[39,143],[78,143],[97,169],[81,212],[36,247],[0,276],[-38,235],[-56,193],[-73,224],[-103,184],[-130,118]]
-]
+// These waypoints track the half width of the paper, from the outside
+// corners to the narrow waist and the flared bottom of the wrapping.
+const spans=[[81],[84],[94],[77],[66],[48],[31],[13],[19],[20],[20]]
+const entrance=[[139,154],[111,135],[100,91],[94,65]]
+const exitArc=[[68,253],[91,239],[103,191],[139,167]]
 function flight(v,i,t){
- const s=i===0?-1:1,lag=v===2?0:i*.105
- let [x,y]=route(flights[v],(t-lag)/4.59)
- x=120+s*x+sin(t*5+i)*2
- y+=sin(t*6.2+1.6*i)*3.2+i*(v===2?0:4)
+ const s=i===0?-1:1
+ let [x,y]=aim(v,i,t)
+ const flutter=sin(t*8+i*2.7)
+ // Keep the wings clear of the active fold, but close enough to light its rim.
+ x+=s*(12+flutter*2.2+ease((t-2.37)/.35)*5)
+ y+=4+cos(t*7+i)*3.1+6*ease((t-1.09)/.34)*(1-ease((t-1.97)/.26))-14*ease((t-2.41)/.36)
+ x+=s*(4*ease((t-1.14)/.32)*(1-ease((t-2.1)/.4))+7*Math.exp(-((t-2.5)**2)/.013))
+ if(t<.81){
+   const [ex,ey]=route(entrance,(t-i*.045)/.77)
+   const takeoff=ease((t-.53)/.28)
+   return [mix(120+s*ex,x,takeoff),mix(ey,y,takeoff)]
+ }
+ if(t>3.74){
+   const [ex,ey]=route(exitArc,(t-3.74-i*.035)/.9)
+   const depart=ease((t-3.74)/.23)
+   return [mix(x,120+s*ex,depart),mix(y,ey,depart)]
+ }
  return [x,y]
 }
 function butterfly(c,v,i,t){
@@ -350,8 +359,11 @@ function butterfly(c,v,i,t){
  const [base,dark,tip]=wingColors[v].slice(i*3)
  const bank=.62*Math.tanh((x2-x)/3)+sin(t*4+i)*.15
  const beat=sin(t*18.6+sin(t*4+i)+i*2.35)
- const size=(.94+.08*cos(t*3+i))*(v===2?1.03:1)
- gleam(c,x,y,22,base,.38)
+ const size=(.94+.08*cos(t*3+i))
+ const shade=c.createRadialGradient(x,y,0,x,y,18)
+ shade.addColorStop(0,'#452033a8');shade.addColorStop(.58,'#54273d54');shade.addColorStop(1,'#54273d00')
+ c.fillStyle=shade;c.fillRect(x-18,y-18,36,36)
+ gleam(c,x,y,21,base,.19)
  at(x,y,bank,size,size,()=>{
   for(let j of [-1,1]){
    const open=.3+.7*(beat+1)*.5
@@ -370,85 +382,78 @@ function butterfly(c,v,i,t){
 function aim(v,i,t){
  const s=i===0?-1:1
  if(t<2.58){
-  const u=clamp((t-(v===2?.85:.58))/(v===2?1.65:1.9))
-  const span=v===1?25+65*u:90-66*u
-  const x=120+s*span
-  const pull=ease((t-2.21)/.37)
-  return [mix(x,120,pull),mix(Math.min(255,Math.max(78,rim(v,t,x))),210,pull)]
+  const [span]=route(spans,(t-.71)/1.77)
+  const x=120+s*span,fold=ease((t-2.32)/.26)
+  return [mix(x,120,fold),mix(Math.min(253,Math.max(64,rim(v,t,x))),210,fold)]
  }
  if(t<3.12){
    const u=ease((t-2.58)/.54)
    return [120+s*u*40,210-16*sin(u*2.44)]
  }
- const u=ease((t-3.12)/.77)
- return [120+s*(40+u*15),200+61*u]
+ const u=ease((t-2.98-i*.13+.065)/.86)
+ const [x,y]=route([[4,4],[22,14],[40,24],[44,41],[55,52]],u)
+ const f=ease((t-3.12)/.21)
+ return [120+s*mix(40,x,f),mix(200,210+y,f)]
+}
+// A fine, fading thread surrounded by soft pools of warm light.
+function lightTrail(c,v,i,t,base,tip){
+ const {star}=brush(c)
+ let [x,y]=flight(v,i,t)
+ c.save()
+ c.lineCap='round'
+ const opacity=c.globalAlpha
+ for(let n=1;n<=32;n++){
+   const j=n/32,dt=j*.61
+   if(t<dt)break
+   const [px,py]=flight(v,i,t-dt)
+   const fade=opacity*(1-j)**1.5
+   c.globalAlpha=fade
+   const speed=Math.min(1,Math.hypot(x-px,y-py)/3.2)
+   gleam(c,px,py,10+5*j,base,.04+.12*speed)
+   gleam(c,px,py,4.5,base,.039+.105*speed)
+   c.globalAlpha=fade*.66
+   c.strokeStyle=tip;c.lineWidth=.52
+   c.beginPath();c.moveTo(x,y);c.lineTo(px,py);c.stroke()
+   const z=sin(t*6+n*16)
+   if(n%7===0&&z>0)star(px+sin(n)*4,py+cos(n)*5,1.35*z,tip)
+   x=px;y=py
+ }
+ c.restore()
 }
 function wingDance(c,v,t){
- const {dot,star,path}=brush(c)
+ const {dot,star}=brush(c)
  const alpha=ease(t/.4)*(1-ease((t-4.14)/.55))
  if(!alpha)return
  c.save();c.globalAlpha*=alpha
  for(let i=0;i<2;i++){
   const rand=rng(1782+i),[base,dark,tip]=wingColors[v].slice(i*3)
-  const [x,y]=flight(v,i,t),[X,Y]=aim(v,i,t)
-  // Afterglow along the actual flight path. Both halves linger for the heart.
-  if(v===2&&t>.383&&t<3.96){
-    const u=clamp((t-.383)/2.295)
-    c.save()
-    c.globalAlpha*=ease((t-.383)/.34)*(1-ease((t-3.1)/.86))
-    c.beginPath()
-    for(let n=0;n<122;n++){
-      const [x,y]=flight(2,i,.383+2.295*Math.min(u,n/121))
-      c.lineTo(x,y)
-      if(n/121>=u)break
-    }
-    for(const [color,w] of [['#88334a8c',3.3],[base,1.8],[tip,.6]]){
-      c.strokeStyle=color;c.lineWidth=w;c.stroke()
-    }
-    for(let n=1;n<22;n++){
-      if(n/22>=u)break
-      const [x,y]=flight(2,i,.383+2.295*n/22)
-      const z=sin(t*5+n*49)
-      if(z>.01)star(x,y,2.4*z,tip)
-    }
-    c.restore()
-  }
-  for(let n=0;n<70;n++){
-   const j=n/70,dt=j*.69
-   if(t<dt)break
-   const age=t-dt
-   const [px,py]=flight(v,i,age)
-   c.save();c.globalAlpha*=(1-j)**.75
-   dot(px,py,.88,base)
-   const z=sin(t*8+n*16)
-   if(n%7===0&&z>0)star(px+sin(n)*4,py+cos(n)*5,1.8*z,tip)
-   c.restore()
-  }
-  if(t>.3&&t<4.4){
+  const [X,Y]=aim(v,i,t)
+  lightTrail(c,v,i,t,base,tip)
+  if(t>.58&&t<4.32){
    c.save()
-   c.globalAlpha*=ease((t-.3)/.37)*(1-ease((t-3.78)/.58))
-   gleam(c,X,Y,20,base,.49)
+   c.globalAlpha*=ease((t-.58)/.29)*(1-ease((t-3.78)/.58))
+   gleam(c,X,Y,15,base,.28)
    // Each star departs from a past wing position and lands on the current fold.
-   for(let j=0;j<68;j++){
+   for(let j=0;j<38;j++){
     const u=(rand()+t*(1.9+rand()*.45))%1
-    const [sx,sy]=flight(v,i,t-u*.43)
-    let [ex,ey]=aim(v,i,t+(1-u)*.22)
+    const [sx,sy]=flight(v,i,t-u*.23)
+    let [ex,ey]=aim(v,i,t+(1-u)*.13)
     const arch=sin(u*Math.PI)
-    const w=4+u*9+arch*4
+    const w=2+u*7+arch*2
     const px=mix(sx,ex,u)+(rand()-.5)*w*2
-    const py=mix(sy,ey,u)+(rand()-.5)*w*1.6-arch*9
+    const py=mix(sy,ey,u)+(rand()-.5)*w*1.6-arch*6
     const color=j%3===0?tip:base
     c.save();c.globalAlpha*=Math.max(0,sin(u*3.14159))**.45
-    if(j%9===1)star(px,py,1+rand()*1.35,color)
-    else dot(px,py,.48+rand()*.59,color)
+    if(j%9===1)star(px,py,1+rand()*.95,color)
+    else dot(px,py,.37+rand()*.47,color)
     c.restore()
    }
-   for(let j=0;j<19;j++){
+   for(let j=0;j<14;j++){
     const u=(rand()+t*1.29)%1
     let [x1,y1]=aim(v,i,t-u*.46)
     const spread=u*23+4
     x1+=(rand()-.5)*spread*2;y1+=u*(rand()*30-10)
-    c.save();c.globalAlpha*=1-u
+    c.save();c.globalAlpha*=(1-u)*.83
     if(j%4===0)star(x1,y1,1+rand()*1.85,tip)
     else dot(x1,y1,.92,base)
     c.restore()
@@ -458,7 +463,7 @@ function wingDance(c,v,t){
  }
  if(t>2.32&&t<3.21){
    let u=sin((t-2.32)*Math.PI/.89)
-   gleam(c,120,210,26,'#ffcf80',.56*u)
+   gleam(c,120,210,23,'#ffcf80',.4*u)
    star(120,210,u*6,'#fff4cf')
  }
  for(let i=0;i<2;i++)butterfly(c,v,i,t)
@@ -772,7 +777,7 @@ function paint(ms){
  if(ms-last<interval&&last){frame=requestAnimationFrame(paint);return}
  snowfall(t,still||!last?0:Math.min(.07,(ms-last)/1000))
  if(screenId==='hello')winter(scene,t)
- if(screenId==='gift')bouquet(blooms,-1,t,age)
+ if(screenId==='gift')bouquet(blooms,0,t,age)
  last=ms
  if(!still)frame=requestAnimationFrame(paint)
 }
